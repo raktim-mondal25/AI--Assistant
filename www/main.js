@@ -53,10 +53,21 @@ document.addEventListener("DOMContentLoaded", () => {
 const oval = document.querySelector("#oval");
 const wave = document.querySelector("#SiriWave");
 
-function runAssistantCommand(message) {
+function speakAssistantResponse(message) {
+  const utterance = new SpeechSynthesisUtterance(message);
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(utterance);
+}
+eel.expose(speakAssistantResponse);
+
+function runAssistantCommand(message, onComplete) {
   const command = message === undefined
     ? eel.allCommands()()
     : eel.allCommands(message)();
+  const finish = () => {
+    resetMicUI();
+    if (onComplete) onComplete();
+  };
   command.then(() => {
     const status = document.querySelector(".siri-message").textContent;
     if (/^Playing .+ on YouTube$/i.test(status) || /^Message sent successfully to /i.test(status)) {
@@ -64,9 +75,22 @@ function runAssistantCommand(message) {
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(utterance);
     }
-    resetMicUI();
-  }, resetMicUI);
+    finish();
+  }, finish);
 }
+
+function activateHotword() {
+  if (!wave.classList.contains("hidden")) {
+    return false;
+  }
+
+  oval.classList.add("hidden");
+  eel.playAssistantSound();
+  wave.classList.remove("hidden");
+  runAssistantCommand(undefined, () => eel.hotword_command_finished()());
+  return true;
+}
+eel.expose(activateHotword);
 
 document.querySelector("#mic-button").addEventListener("click", ()=>{
     oval.classList.add("hidden");
@@ -125,6 +149,9 @@ document.querySelector("#SendBtn").addEventListener("click",()=>{
   PlayAssistant(message);
 });
 
+document.addEventListener("DOMContentLoaded", () => {
+  eel.assistant_ready()();
+}, { once: true });
 
 document.querySelector("#chatbox").addEventListener("keypress", (e)=>{
   if(e.key==="Enter"){

@@ -1,9 +1,45 @@
 import csv
 import sqlite3
+from pathlib import Path
 
-con = sqlite3.connect("friday.db")
+DB_PATH = Path(__file__).resolve().parent.parent / "friday.db"
 
-cursor = con.cursor()
+
+def add_contact(name, mobile_no):
+    name = name.strip()
+    mobile_no = mobile_no.strip()
+    if not name:
+        raise ValueError("Contact name cannot be empty.")
+    if not any(character.isdigit() for character in mobile_no):
+        raise ValueError("Enter a valid phone number.")
+
+    con = sqlite3.connect(DB_PATH)
+    try:
+        cursor = con.cursor()
+        cursor.execute(
+            """
+            CREATE TABLE IF NOT EXISTS contacts_table (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT,
+                mobile_no TEXT
+            )
+            """
+        )
+        cursor.execute(
+            "INSERT INTO contacts_table (name, mobile_no) VALUES (?, ?)",
+            (name, mobile_no),
+        )
+        con.commit()
+        return cursor.lastrowid
+    finally:
+        con.close()
+
+
+def main():
+    name = input("Contact name: ")
+    mobile_no = input("Phone number (include country code if needed): ")
+    contact_id = add_contact(name, mobile_no)
+    print(f"Added {name.strip()} to friday.db (contact ID {contact_id}).")
 
 
 # FOR CREATING THE SYSTEM COMMANDS
@@ -14,9 +50,6 @@ cursor = con.cursor()
 # query = "INSERT INTO sys_command VALUES (null,'wps office','C:\\Users\\KIIT\\Desktop\\WPS Office.lnk')"
 # cursor.execute(query)
 # con.commit()
-
-
-
 
 
 
@@ -92,6 +125,5 @@ cursor = con.cursor()
 # print(results[0][0])
 
 
-query = "INSERT INTO contacts_table VALUES(null,'Robot','6289996186')"
-cursor.execute(query)
-con.commit()
+if __name__ == "__main__":
+    main()
